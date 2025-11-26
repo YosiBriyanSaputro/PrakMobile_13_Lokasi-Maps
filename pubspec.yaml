@@ -1,5 +1,5 @@
 name: lokasi_flutter
-description: "A Flutter application for accessing device GPS location."
+description: "A Flutter application for accessing device GPS location and displaying it on Google Maps."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -10,13 +10,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  # Font dari Google untuk tampilan teks
   google_fonts: ^6.1.0
-  # Paket untuk mengambil lokasi GPS perangkat
   geolocator: ^10.1.0
-  # Paket untuk mengubah koordinat menjadi alamat (reverse geocoding)
   geocoding: ^3.0.0
-  # Ikon tambahan (bawaan template)
+  google_maps_flutter: ^2.7.0
   cupertino_icons: ^1.0.8
 
 dev_dependencies:

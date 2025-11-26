@@ -1,15 +1,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.lokasi_flutter">
 
-    <!-- 🔹 Tambahkan izin lokasi di sini (WAJIB ADA) -->
+    <!-- 🔹 IZIN LOKASI WAJIB (agar aplikasi bisa akses GPS) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="lokasi_flutter"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
+        <!-- 🔹 Tambahkan API Key Google Maps di sini -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyBmh_XGzWyhl0Z1O1tpDf3sDE0lP3YEN-U" />
+
+        <!-- 🔹 Konfigurasi activity utama -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -20,8 +27,7 @@
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
 
-            <!-- Specifies an Android theme to apply to this Activity as soon as
-                 the Android process has started. -->
+            <!-- Tema awal sebelum Flutter dijalankan -->
             <meta-data
                 android:name="io.flutter.embedding.android.NormalTheme"
                 android:resource="@style/NormalTheme" />
@@ -32,14 +38,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Don't delete the meta-data below.
-             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <!-- Jangan hapus bagian ini, diperlukan Flutter -->
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
     </application>
 
-    <!-- Required to query activities that can process text -->
+    <!-- 🔹 Tambahan opsional: agar aplikasi bisa query aktivitas teks -->
     <queries>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

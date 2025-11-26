@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 void main() {
   runApp(const MyApp());
@@ -37,6 +38,8 @@ class _LocationScreenState extends State<LocationScreen> {
   String? _kota;
   bool _isLoading = false;
   String? _errorMessage;
+  LatLng? _currentLatLng;
+  GoogleMapController? _mapController;
 
   Future<void> _getLocation() async {
     setState(() {
@@ -44,6 +47,7 @@ class _LocationScreenState extends State<LocationScreen> {
       _errorMessage = null;
       _kecamatan = null;
       _kota = null;
+      _currentLatLng = null;
     });
 
     try {
@@ -76,7 +80,19 @@ class _LocationScreenState extends State<LocationScreen> {
         setState(() {
           _kecamatan = place.subLocality;
           _kota = place.subAdministrativeArea;
+          _currentLatLng = LatLng(position.latitude, position.longitude);
         });
+
+        // ✅ FIXED: pastikan mapController masih valid sebelum dipakai
+        if (_mapController != null && mounted) {
+          try {
+            await _mapController!.animateCamera(
+              CameraUpdate.newLatLngZoom(_currentLatLng!, 17),
+            );
+          } catch (e) {
+            debugPrint('⚠️ Controller sudah disposed: $e');
+          }
+        }
       } else {
         throw Exception('Tidak dapat menemukan informasi alamat.');
       }
@@ -85,10 +101,18 @@ class _LocationScreenState extends State<LocationScreen> {
         _errorMessage = e.toString().replaceAll('Exception: ', '');
       });
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _mapController?.dispose();
+    super.dispose();
   }
 
   @override
@@ -104,55 +128,108 @@ class _LocationScreenState extends State<LocationScreen> {
       body: Padding(
         padding: const EdgeInsets.all(10.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Card(
-              elevation: 4.0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.0),
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 32.0,
-                  horizontal: 10.0,
+            Expanded(
+              child: Card(
+                elevation: 4.0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : (_errorMessage != null)
-                        ? Text(
-                            _errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.red),
+                        ? Center(
+                            child: Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.red),
+                            ),
                           )
-                        : (_kecamatan == null && _kota == null)
-                            ? const Text(
-                                'Tekan tombol untuk menampilkan lokasi.',
-                                textAlign: TextAlign.center,
+                        : (_currentLatLng == null)
+                            ? const Center(
+                                child: Text(
+                                  'Tekan tombol untuk menampilkan lokasi.',
+                                  textAlign: TextAlign.center,
+                                ),
                               )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            : Stack(
                                 children: [
-                                  Text(
-                                    'Kelurahan/Kecamatan: $_kecamatan',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
+                                  GoogleMap(
+                                    onMapCreated:
+                                        (GoogleMapController controller) {
+                                      _mapController = controller;
+
+                                      // ✅ FIX tambahan: langsung fokus ke posisi terakhir saat map dibuat
+                                      if (_currentLatLng != null) {
+                                        controller.animateCamera(
+                                          CameraUpdate.newLatLngZoom(
+                                              _currentLatLng!, 17),
+                                        );
+                                      }
+                                    },
+                                    initialCameraPosition: CameraPosition(
+                                      target: _currentLatLng ??
+                                          const LatLng(-6.2, 106.816666),
+                                      zoom: 15,
                                     ),
+                                    markers: _currentLatLng == null
+                                        ? {}
+                                        : {
+                                            Marker(
+                                              markerId:
+                                                  const MarkerId('current'),
+                                              position: _currentLatLng!,
+                                              infoWindow: InfoWindow(
+                                                title: _kecamatan ??
+                                                    'Lokasi Saat Ini',
+                                                snippet: _kota ?? '',
+                                              ),
+                                            ),
+                                          },
+                                    myLocationEnabled: true,
+                                    myLocationButtonEnabled: true,
                                   ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    'Kota: $_kota',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
+                                  Positioned(
+                                    bottom: 20,
+                                    left: 10,
+                                    right: 10,
+                                    child: Card(
+                                      color: Colors.white.withOpacity(0.9),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(12.0),
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12.0),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Kelurahan/Kecamatan: ${_kecamatan ?? '-'}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                            Text(
+                                              'Kota: ${_kota ?? '-'}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
               ),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 20),
             ElevatedButton(
               onPressed: _isLoading ? null : _getLocation,
               style: ElevatedButton.styleFrom(
@@ -165,10 +242,7 @@ class _LocationScreenState extends State<LocationScreen> {
               ),
               child: const Text(
                 'TAMPILKAN LOKASI SAAT INI',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.white,
-                ),
+                style: TextStyle(fontSize: 16, color: Colors.white),
               ),
             ),
           ],
